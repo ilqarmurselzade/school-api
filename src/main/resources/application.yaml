@@ -22,3 +22,12 @@ spring:
     basename: i18n/messages
     encoding: UTF-8
     fallback-to-system-locale: false
+    logging:
+      pattern:
+        level: "%5p [%X{traceId:-}]"
+      file:
+        name: logs/app.log
+        pattern:
+          level: "%5p [%X{traceId:-}]"
+        file:
+          name: logs/app.log
