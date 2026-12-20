@@ -2,12 +2,15 @@ package az.iktex.organization.structure.test_ders.service;
 
 import az.iktex.organization.structure.test_ders.entity.Department;
 import az.iktex.organization.structure.test_ders.entity.Employee;
+import az.iktex.organization.structure.test_ders.enums.ErrorCode;
+import az.iktex.organization.structure.test_ders.exception.AlreadyExistsException;
+import az.iktex.organization.structure.test_ders.exception.InvalidRequestException;
+import az.iktex.organization.structure.test_ders.exception.NotFoundException;
 import az.iktex.organization.structure.test_ders.mapper.EmployeeMapper;
 import az.iktex.organization.structure.test_ders.repository.DepartmentRepository;
 import az.iktex.organization.structure.test_ders.repository.EmployeeRepository;
 import az.iktex.organization.structure.test_ders.request.EmployeeRequest;
 import az.iktex.organization.structure.test_ders.response.EmployeeResponse;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +33,7 @@ public class EmployeeService {
         Department department = findDepartment(request.departmentId());
         if (employeeRepository.existsByNameAndSurnameAndDepartmentId(
                 request.name(), request.surname(), department.getId())) {
-            throw new IllegalStateException("Employee already exists in this department");
+            throw new AlreadyExistsException(ErrorCode.EMPLOYEE_ALREADY_EXISTS);
         }
         Employee employee = employeeMapper.toEntity(request);
         employee.setDepartment(department);
@@ -40,7 +43,7 @@ public class EmployeeService {
     public EmployeeResponse getById(Long id) {
         // department LAZY olduğu üçün JOIN FETCH ilə gətiririk
         Employee employee = employeeRepository.findByIdWithDepartment(id)
-                .orElseThrow(() -> new EntityNotFoundException("Employee not found: " + id));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.EMPLOYEE_NOT_FOUND, id));
         return employeeMapper.toResponse(employee);
     }
 
@@ -51,7 +54,7 @@ public class EmployeeService {
 
     public List<EmployeeResponse> getBySalaryRange(BigDecimal min, BigDecimal max) {
         if (min.compareTo(max) > 0) {
-            throw new IllegalArgumentException("min cannot be greater than max");
+            throw new InvalidRequestException(ErrorCode.EMPLOYEE_SALARY_RANGE);
         }
         return employeeMapper.toResponseList(employeeRepository.findAllBySalaryBetween(min, max));
     }
@@ -65,7 +68,7 @@ public class EmployeeService {
     @Transactional
     public EmployeeResponse update(Long id, EmployeeRequest request) {
         Employee employee = employeeRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Employee not found: " + id));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.EMPLOYEE_NOT_FOUND, id));
         employeeMapper.updateEntity(request, employee);
         employee.setDepartment(findDepartment(request.departmentId())); // departament dəyişə bilər
         return employeeMapper.toResponse(employee);
@@ -74,12 +77,12 @@ public class EmployeeService {
     @Transactional
     public void delete(Long id) {
         Employee employee = employeeRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Employee not found: " + id));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.EMPLOYEE_NOT_FOUND, id));
         employeeRepository.delete(employee); // departament qalır, cascade yoxdur
     }
 
     private Department findDepartment(Long id) {
         return departmentRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Department not found: " + id));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.DEPARTMENT_NOT_FOUND, id));
     }
 }
