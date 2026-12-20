@@ -1,4 +1,4 @@
-package az.iktex.organization.structure.test_ders;
+package az.iktex.organization.structure.test_ders.logging;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
