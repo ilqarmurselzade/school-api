@@ -35,7 +35,28 @@ public class DepartmentService {
         // save() çağırmırıq: managed entity dəyişiklikləri tranzaksiya sonunda avtomatik flush olunur
         return departmentMapper.toResponse(department);
     }
+    @Transactional
+    public DepartmentResponse create(DepartmentRequest request) {
+        if (departmentRepository.existsByName(request.name())) {
+            throw new AlreadyExistsException(ErrorCode.DEPARTMENT_ALREADY_EXISTS);
+        }
+        Department department = departmentMapper.toEntity(request);
+        return departmentMapper.toResponse(departmentRepository.save(department));
+    }
 
+    public DepartmentResponse getById(Long id) {
+        Department department = departmentRepository.findByIdWithEmployees(id)
+                .orElseThrow(() -> new NotFoundException(ErrorCode.DEPARTMENT_NOT_FOUND, id));
+        return departmentMapper.toDetailResponse(department);
+    }
+
+    public List<DepartmentResponse> getAll() {
+        return departmentMapper.toResponseList(departmentRepository.findAll());
+    }
+
+    public List<DepartmentResponse> getWithoutEmployees() {
+        return departmentMapper.toResponseList(departmentRepository.findAllWithoutEmployees());
+    }
     @Transactional
     public void delete(Long id) {
         Department department = departmentRepository.findById(id)
