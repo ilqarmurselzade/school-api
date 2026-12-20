@@ -9,18 +9,18 @@ public record ErrorResponse(
         @Schema(description = "HTTP status kodu", example = "404")
         int status,
 
-        @Schema(description = "Dildən asılı olmayan xəta kodu", example = "ERR-2000")
+        @Schema(description = "Xəta kodu (dildən asılı olmayaraq eynidir)", example = "ERR-2000")
         String code,
 
-        @Schema(description = "Seçilmiş dildə xəta mesajı", example = "Tələbə tapılmadı: 99999")
+        @Schema(description = "Seçilmiş dildə xəta mesajı", example = "Student not found: 99999")
         String message,
 
-        @Schema(description = "Yalnız validasiya xətasında dolu: sahə -> mesaj", example = "{\"name\": \"Bu sahə mütləqdir\"}")
+        @Schema(description = "Validasiya xətaları: sahə adı → mesaj. Yalnız validasiyada dolu olur")
         Map<String, String> errors,
 
-        @Schema(description = "Sorğunun trace id-si (X-Trace-Id ilə eynidir)", example = "test-12345")
+        @Schema(description = "Sorğunun trace ID-si (X-Trace-Id ilə eynidir)", example = "test-12345")
         String traceId,
 
-        @Schema(description = "Xətanın baş verdiyi vaxt", example = "2026-12-20T22:14:53.0778541")
+        @Schema(description = "Xətanın baş verdiyi vaxt", example = "2026-11-03T09:58:08.290767")
         LocalDateTime timestamp
 ) {}
