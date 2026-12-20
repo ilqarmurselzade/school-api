@@ -1,4 +1,4 @@
-package config;
+package az.iktex.organization.structure.test_ders.config;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.servlet.LocaleResolver;
