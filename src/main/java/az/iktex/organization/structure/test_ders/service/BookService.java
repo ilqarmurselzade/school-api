@@ -3,13 +3,15 @@ package az.iktex.organization.structure.test_ders.service;
 import az.iktex.organization.structure.test_ders.entity.Author;
 import az.iktex.organization.structure.test_ders.entity.AuthorBook;
 import az.iktex.organization.structure.test_ders.entity.Book;
+import az.iktex.organization.structure.test_ders.enums.ErrorCode;
+import az.iktex.organization.structure.test_ders.exception.AlreadyExistsException;
+import az.iktex.organization.structure.test_ders.exception.NotFoundException;
 import az.iktex.organization.structure.test_ders.mapper.BookMapper;
 import az.iktex.organization.structure.test_ders.repository.AuthorBookRepository;
 import az.iktex.organization.structure.test_ders.repository.AuthorRepository;
 import az.iktex.organization.structure.test_ders.repository.BookRepository;
 import az.iktex.organization.structure.test_ders.request.BookRequest;
 import az.iktex.organization.structure.test_ders.response.BookResponse;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +32,7 @@ public class BookService {
     @Transactional
     public BookResponse create(BookRequest request) {
         if (bookRepository.existsByTitle(request.title())) {
-            throw new IllegalStateException("Book already exists: " + request.title());
+            throw new AlreadyExistsException(ErrorCode.BOOK_ALREADY_EXISTS);
         }
         Book book = bookMapper.toEntity(request);
         return bookMapper.toResponse(bookRepository.save(book));
@@ -38,7 +40,7 @@ public class BookService {
 
     public BookResponse getById(Long id) {
         Book book = bookRepository.findByIdWithAuthors(id)
-                .orElseThrow(() -> new EntityNotFoundException("Book not found: " + id));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.BOOK_NOT_FOUND, id));
         return bookMapper.toDetailResponse(book);
     }
 
@@ -57,7 +59,7 @@ public class BookService {
     public BookResponse update(Long id, BookRequest request) {
         Book book = findBook(id);
         if (bookRepository.existsByTitleAndIdNot(request.title(), id)) {
-            throw new IllegalStateException("Book title already used: " + request.title());
+            throw new AlreadyExistsException(ErrorCode.BOOK_ALREADY_EXISTS);
         }
         bookMapper.updateEntity(request, book);
         return bookMapper.toResponse(book);
@@ -74,9 +76,9 @@ public class BookService {
     public BookResponse addAuthor(Long bookId, Long authorId) {
         Book book = findBook(bookId);
         Author author = authorRepository.findById(authorId)
-                .orElseThrow(() -> new EntityNotFoundException("Author not found: " + authorId));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.AUTHOR_NOT_FOUND, authorId));
         if (authorBookRepository.existsByAuthorIdAndBookId(authorId, bookId)) {
-            throw new IllegalStateException("Author is already linked to this book");
+            throw new AlreadyExistsException(ErrorCode.BOOK_AUTHOR_ALREADY_LINKED);
         }
         AuthorBook authorBook = new AuthorBook();
         authorBook.setAuthor(author);
@@ -88,12 +90,12 @@ public class BookService {
     @Transactional
     public void removeAuthor(Long bookId, Long authorId) {
         AuthorBook authorBook = authorBookRepository.findByAuthorIdAndBookId(authorId, bookId)
-                .orElseThrow(() -> new EntityNotFoundException("Author is not linked to this book"));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.BOOK_AUTHOR_NOT_LINKED));
         authorBookRepository.delete(authorBook);
     }
 
     private Book findBook(Long id) {
         return bookRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Book not found: " + id));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.BOOK_NOT_FOUND, id));
     }
 }

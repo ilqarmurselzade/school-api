@@ -1,0 +1,34 @@
+package az.iktex.organization.structure.test_ders.enums;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+@Getter
+@RequiredArgsConstructor
+public enum ValidationMessage {
+
+    REQUIRED(Keys.REQUIRED),
+    SIZE_MAX(Keys.SIZE_MAX),
+    SIZE_RANGE(Keys.SIZE_RANGE),
+    EMAIL(Keys.EMAIL),
+    MIN(Keys.MIN),
+    MAX(Keys.MAX),
+    POSITIVE(Keys.POSITIVE),
+    NOT_NEGATIVE(Keys.NOT_NEGATIVE),
+    AZ_PHONE(Keys.AZ_PHONE);
+
+    private final String key;
+
+    public static final class Keys {
+        public static final String REQUIRED = "{validation.required}";
+        public static final String SIZE_MAX = "{validation.size.max}";
+        public static final String SIZE_RANGE = "{validation.size.range}";
+        public static final String EMAIL = "{validation.email}";
+        public static final String MIN = "{validation.min}";
+        public static final String MAX = "{validation.max}";
+        public static final String POSITIVE = "{validation.positive}";
+        public static final String NOT_NEGATIVE = "{validation.notNegative}";
+        public static final String AZ_PHONE = "{validation.phone.az}";
+
+        private Keys() {}
+    }
+}
