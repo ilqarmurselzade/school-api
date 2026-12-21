@@ -3,10 +3,8 @@ package az.iktex.organization.structure.test_ders.config;
 import az.iktex.organization.structure.test_ders.enums.ErrorCode;
 import az.iktex.organization.structure.test_ders.response.ErrorResponse;
 import io.swagger.v3.core.converter.ModelConverters;
-import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
-import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
@@ -15,27 +13,31 @@ import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.parameters.HeaderParameter;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
-import io.swagger.v3.oas.models.security.SecurityRequirement;
+
 import java.util.List;
 import java.util.Map;
 
 @Configuration
-@SecurityScheme(name = "bearerAuth", type = SecuritySchemeType.HTTP,
-        scheme = "bearer", bearerFormat = "JWT")
 public class OpenApiConfig {
 
     @Bean
     public OpenAPI openAPI() {
         return new OpenAPI()
-                .addSecurityItem(new SecurityRequirement().addList("bearerAuth"))
                 .info(new Info()
-                .title("School API")
-                .version("1.0.0")
-                .description(buildDescription()));
+                        .title("School API")
+                        .version("1.0.0")
+                        .description(buildDescription()))
+                .components(new Components().addSecuritySchemes("bearerAuth",
+                        new SecurityScheme()
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("bearer")
+                                .bearerFormat("JWT")))
+                .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));
     }
 
     @Bean
@@ -51,11 +53,18 @@ public class OpenApiConfig {
 
             Schema<?> errorRef = new Schema<>().$ref("#/components/schemas/ErrorResponse");
 
+            // Bütün endpoint-lərə
             Map<String, String> errorResponses = Map.of(
                     "400", "Yanlış sorğu / validasiya xətası",
                     "404", "Tapılmadı",
                     "409", "Konflikt (artıq mövcuddur / əlaqə pozulur)",
                     "500", "Daxili server xətası"
+            );
+
+            // Yalnız qorunan endpoint-lərə
+            Map<String, String> securedResponses = Map.of(
+                    "401", "Token yoxdur, etibarsızdır, bitib və ya ləğv edilib",
+                    "403", "İcazə yoxdur və ya hesab söndürülüb"
             );
 
             if (openApi.getPaths() == null) {
@@ -81,16 +90,28 @@ public class OpenApiConfig {
                             operation.setResponses(new ApiResponses());
                         }
 
-                        errorResponses.forEach((code, description) -> {
-                            if (operation.getResponses().get(code) == null) {
-                                operation.getResponses().addApiResponse(code, new ApiResponse()
-                                        .description(description)
-                                        .content(new Content().addMediaType(
-                                                "application/json", new MediaType().schema(errorRef))));
-                            }
-                        });
+                        errorResponses.forEach((code, description) ->
+                                addErrorResponse(operation.getResponses(), code, description, errorRef));
+
+                        // @SecurityRequirements() ilə açıq edilən endpoint-də security boş siyahıdır
+                        boolean isPublic = operation.getSecurity() != null
+                                && operation.getSecurity().isEmpty();
+                        if (!isPublic) {
+                            securedResponses.forEach((code, description) ->
+                                    addErrorResponse(operation.getResponses(), code, description, errorRef));
+                        }
                     }));
         };
+    }
+
+    private void addErrorResponse(ApiResponses responses, String code,
+                                  String description, Schema<?> errorRef) {
+        if (responses.get(code) == null) {
+            responses.addApiResponse(code, new ApiResponse()
+                    .description(description)
+                    .content(new Content().addMediaType(
+                            "application/json", new MediaType().schema(errorRef))));
+        }
     }
 
     // Bonus: enum-a yeni kod əlavə olunanda cədvəl özü yenilənir
