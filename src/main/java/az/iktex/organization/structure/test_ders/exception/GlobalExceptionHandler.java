@@ -17,8 +17,12 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
-
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.web.servlet.LocaleResolver;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -29,7 +33,7 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     private final MessageSource messageSource;
-
+    private final LocaleResolver localeResolver;
     @ExceptionHandler(BaseException.class)
     public ResponseEntity<ErrorResponse> handleBase(HttpServletRequest req, BaseException ex) {
         return build(req, ex, ex.getErrorCode(), null, ex.getArgs());
@@ -79,7 +83,23 @@ public class GlobalExceptionHandler {
                                                          DataIntegrityViolationException ex) {
         return build(req, ex, ErrorCode.DATA_INTEGRITY_VIOLATION, null);
     }
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ErrorResponse> handleBadCredentials(HttpServletRequest req,
+                                                              BadCredentialsException ex) {
+        return build(req, ex, ErrorCode.AUTH_BAD_CREDENTIALS, null);
+    }
 
+    @ExceptionHandler(DisabledException.class)
+    public ResponseEntity<ErrorResponse> handleDisabled(HttpServletRequest req,
+                                                        DisabledException ex) {
+        return build(req, ex, ErrorCode.AUTH_ACCOUNT_DISABLED, null);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDenied(HttpServletRequest req,
+                                                            AccessDeniedException ex) {
+        return build(req, ex, ErrorCode.AUTH_ACCESS_DENIED, null);
+    }
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleAny(HttpServletRequest req, Exception ex) {
         return build(req, ex, ErrorCode.INTERNAL_ERROR, null);
@@ -91,7 +111,7 @@ public class GlobalExceptionHandler {
             logError(request, ex, errorCode, errors, args);
 
             String key = errorCode.getMessageKey();
-            String message = messageSource.getMessage(key, args, key, LocaleContextHolder.getLocale());
+            String message = messageSource.getMessage(key, args, key, localeResolver.resolveLocale(request));
 
             Map<String, String> body = errors == null ? Map.of() : errors;
             return ResponseEntity.status(status).body(new ErrorResponse(

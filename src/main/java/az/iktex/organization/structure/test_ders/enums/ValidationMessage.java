@@ -14,7 +14,9 @@ public enum ValidationMessage {
     MAX(Keys.MAX),
     POSITIVE(Keys.POSITIVE),
     NOT_NEGATIVE(Keys.NOT_NEGATIVE),
-    AZ_PHONE(Keys.AZ_PHONE);
+    AZ_PHONE(Keys.AZ_PHONE),
+    USERNAME_PATTERN(Keys.USERNAME_PATTERN),
+    PASSWORD_STRONG(Keys.PASSWORD_STRONG);
 
     private final String key;
 
@@ -28,6 +30,8 @@ public enum ValidationMessage {
         public static final String POSITIVE = "{validation.positive}";
         public static final String NOT_NEGATIVE = "{validation.notNegative}";
         public static final String AZ_PHONE = "{validation.phone.az}";
+        public static final String USERNAME_PATTERN = "{validation.username.pattern}";
+        public static final String PASSWORD_STRONG = "{validation.password.strong}";
 
         private Keys() {}
     }
