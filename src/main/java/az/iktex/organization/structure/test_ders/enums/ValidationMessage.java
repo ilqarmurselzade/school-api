@@ -30,8 +30,8 @@ public enum ValidationMessage {
         public static final String POSITIVE = "{validation.positive}";
         public static final String NOT_NEGATIVE = "{validation.notNegative}";
         public static final String AZ_PHONE = "{validation.phone.az}";
-        public static final String USERNAME_PATTERN = "{validation.username.pattern}";
-        public static final String PASSWORD_STRONG = "{validation.password.strong}";
+        public static final String USERNAME_PATTERN = "validation.username.pattern";
+        public static final String PASSWORD_STRONG = "validation.password.strong";
 
         private Keys() {}
     }
